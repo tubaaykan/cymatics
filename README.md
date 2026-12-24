@@ -1,5 +1,10 @@
 # CYMATICS
 
+[Open CYMATICS Studio](https://tubaaykan.github.io/cymatics/) · [Deployment status](https://github.com/tubaaykan/cymatics/actions/workflows/pages.yml)
+
+The studio is deployed automatically from `dist/` on pushes to `main` once GitHub Pages is enabled. In repository Settings → Pages → Build and deployment, select **GitHub Actions** for Source. The public link becomes available after a successful deployment.
+
+
 Interactive sound visualization studio with live audio analysis, pigment rendering and 3D relief.
 
 ## Run locally
