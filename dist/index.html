@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en" data-mode="NYX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#141515">
+  <meta name="description" content="Turn a recording or a single tone into a Chladni pattern, shape its color and texture, and save the artwork as a PNG.">
+  <title>CYMATICS | Audio to Art Studio</title>
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/manrope.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/cormorant.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script src="vendor/gsap.min.js" defer></script>
+</head>
+<body data-mode="NYX">
+<header class="mast">
+  <h1 class="brand"><span id="emblem" aria-hidden="true"></span>CYMATICS</h1>
+  <nav id="modes" aria-label="Art mode"></nav>
+  <div class="actions">
+    <button id="credits" title="Studio notes" aria-label="Studio notes" class="icon-btn" data-icon="info"></button>
+    <button id="export" class="export" disabled><span data-icon="download"></span>Export PNG</button>
+  </div>
+</header>
+<main class="workspace">
+  <article class="center" aria-label="Artwork">
+    <div class="canvas-head">
+      <div class="engine-switch" role="group" aria-label="Rendering mode">
+        <button id="studioEngine" aria-pressed="true"><span data-icon="studio"></span>Studio art</button>
+        <button id="plateEngine" aria-pressed="false"><span data-icon="grain"></span>Plate grains</button>
+        <button id="reliefEngine" aria-pressed="false"><span data-icon="cube"></span>3D relief</button>
+      </div>
+      <button id="expand" class="icon-btn" aria-label="Expand artwork" title="Expand artwork" data-icon="expand"></button>
+    </div>
+    <div class="mat">
+      <div class="stage">
+        <canvas id="art" role="img" aria-label="Sound-driven cymatic artwork"></canvas>
+        <i></i><i></i><i></i><i></i>
+        <div id="loading" role="status"><span>Preparing the plate…</span></div>
+      </div>
+      <div id="rotateHint" hidden><span data-icon="orbit"></span>Drag to rotate<button id="recenter" title="Reset camera" aria-label="Reset camera" data-icon="reset"></button></div>
+    </div>
+    <div class="caption">
+      <div><h2 id="artname"></h2><p id="materialline"></p></div>
+      <div id="resonance" aria-label="Frequency, note and plate mode"></div>
+    </div>
+    <div class="sr-only"><span id="series"></span><span id="canvasView"></span><span id="edition"></span></div>
+  </article>
+  <div class="mobile-nav" role="group" aria-label="Tools"><button aria-pressed="true" data-panel="sound"><span data-icon="audio"></span>Sound</button>
+    <button id="backToArt" title="Return to artwork" aria-label="Return to artwork" hidden><canvas width="128" height="128" aria-hidden="true"></canvas></button>
+    <button aria-pressed="false" data-panel="look"><span data-icon="adjust"></span>Appearance</button></div>
+  <aside class="left" aria-label="Audio and playback">
+    <section class="source" aria-label="Choose audio">
+      <div class="section-head"><h2>Audio source</h2>
+        <div class="source-actions"><label class="upload" for="upload" title="Open an audio file from this device"><span data-icon="upload"></span>Upload</label>
+        <input id="upload" type="file" class="sr-only" aria-label="Upload audio" accept="audio/*,.wav,.mp3,.ogg,.m4a,.flac,.aac,.opus"></div>
+      </div>
+      <div class="source-switch segment" role="group" aria-label="Audio source">
+        <button id="recordingTab" aria-pressed="true" disabled>Recording</button>
+        <button id="toneTab" aria-pressed="false" disabled>Pure tones</button>
+      </div>
+      <div id="recordingPanel">
+        <div class="record"><div class="disc" aria-hidden="true"><b></b></div><div class="track"><h3 id="trackTitle">Rondo alla Turca</h3><span id="trackArtist">Wolfgang A. Mozart</span><small id="trackInfo">Piano Sonata No. 11, K. 331</small></div></div>
+        <div class="local-line"><p id="clipNote" class="sr-only">Processed on this device</p><button id="sample" hidden>Use Mozart sample</button></div>
+      </div>
+      <div id="tonePanel" hidden>
+        <div class="tuner"><label for="tone"><input id="tone" aria-label="Frequency in hertz" required type="number" min="20" max="5000" step="1" value="440" inputmode="numeric"> Hz</label><span id="toneNote"></span></div>
+        <input id="toneRange" aria-label="Adjust frequency in hertz" type="range" min="20" max="5000" step="1" value="440">
+        <div class="rangeEnds"><span>20 Hz</span><span>5,000 Hz</span></div>
+        <div id="toneError" role="status"></div>
+        <div id="tonePresets" role="group" aria-label="Tone frequencies in hertz"></div>
+        <div class="reference"><span>Plate mode</span><span id="modeLabel"></span></div>
+      </div>
+    </section>
+    <section class="player" aria-label="Playback">
+      <div class="timeline"><canvas id="wave" aria-label="Waveform"></canvas><input id="seek" type="range" min="0" max="30" step=".01" value="0" aria-label="Playback position"></div>
+      <div class="times"><span id="now">00:00</span><span id="duration">00:30</span></div>
+      <div class="transport">
+        <button id="restart" class="icon-btn" aria-label="Restart" title="Restart" data-icon="restart"></button>
+        <button id="play" aria-label="Play" title="Play" class="play" data-icon="play" disabled></button>
+        <button id="repeat" class="icon-btn" aria-label="Loop audio" title="Loop audio" aria-pressed="false" data-icon="repeat"></button>
+        <div class="sound-level"><button id="mute" class="icon-btn" aria-label="Mute" title="Mute" data-icon="volume"></button>
+        <input id="volume" aria-label="Volume" type="range" min="0" max="1" step=".01" value=".8"></div>
+      </div>
+    </section>
+    <section class="display">
+      <h2>Visualization</h2>
+      <div id="views" class="segment" role="group" aria-label="Visualization timing"></div>
+      <p id="viewHint"></p>
+    </section>
+    <details id="analysis" open>
+      <summary><span>Audio analysis</span><span class="chev" data-icon="chevron"></span></summary>
+      <div class="plot"><canvas id="spectrum" aria-label="Frequency spectrum"></canvas></div>
+      <div class="axis"><span>20 Hz</span><span>100</span><span>500</span><span>1 kHz</span><span>5 kHz</span></div>
+      <div id="metrics"></div>
+    </details>
+  </aside>
+  <aside class="inspector" aria-label="Appearance">
+    <div class="section-head"><h2>Appearance</h2><button class="icon-btn" id="resetLook" title="Reset appearance" aria-label="Reset appearance" data-icon="reset"></button></div>
+    <div id="tabs" role="tablist" aria-label="Inspector"></div>
+    <div id="pane" role="tabpanel"></div>
+    <div id="palettePreview"></div>
+  </aside>
+</main>
+<footer><span id="status">Preparing studio</span><span class="quality">Lossless PNG <span>4096 × 4096</span></span></footer>
+<div id="message" role="status" aria-live="polite"></div>
+<dialog id="notes" aria-labelledby="notesHeading">
+  <button id="closeNotes" class="icon-btn" aria-label="Close notes" data-icon="close"></button>
+  <h2 id="notesHeading">Studio notes</h2>
+  <p>Open a recording or choose a pure tone from 20 to 5,000 Hz. Audio is processed on this device.</p>
+  <p>Whole clip combines the vibrations from the full recording. The opening shapes the center and the ending shapes the outer contours. A pure tone draws a single standing wave.</p>
+  <p>Live follows the strongest audible peak as the music plays. Pause to capture an individual frame. Select Whole clip to keep the full composition on screen during playback.</p>
+  <p>Studio art traces the contours. Plate grains lets particles settle along their paths. In 3D relief, drag or use the arrow keys to turn the surface. Home resets the view.</p>
+  <p>Export saves a square PNG up to 4096 × 4096 pixels, depending on device memory.</p>
+  <p>Wolfgang Amadeus Mozart, Rondo alla Turca, K. 331. Romuald Greiss, piano, 2000. A 30-second excerpt of the public domain recording.</p>
+  <div class="citations"><a href="https://commons.wikimedia.org/wiki/File:Mozart-Marsz_turecki-(Romuald_Greiss).ogg" target="_blank" rel="noreferrer">Recording &amp; license</a></div>
+</dialog>
+<audio id="audio" preload="none"></audio>
+<script type="module" src="app.js"></script>
+</body>
+</html>

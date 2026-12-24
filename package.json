@@ -1,0 +1,13 @@
+{
+  "name": "cymatics",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "test": "node scripts/verify-rendering.mjs && node scripts/verify-studio.mjs && node scripts/verify-recordings.mjs && node scripts/verify-materials.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
