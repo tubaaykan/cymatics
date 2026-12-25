@@ -1,10 +1,14 @@
 # CYMATICS
 
+## [Open CYMATICS ↗](https://cymatics.memorablecoast1.chatgpt.site/)
+
+Start with the Mozart sample or choose an audio file. No account, installation or coding required. Audio stays on your device.
+
 What would it look like to frame the way someone says *I love you*?
 
 CYMATICS turns a recording into a work of art in your browser. Try a voice note, a few bars of music or the sound of leaves outside your window. Watch the patterns change as the sound plays, or choose **Whole clip** to see a single print unfold from the first moments at the center to the last at the edges.
 
-![The same 30 seconds of Mozart’s Rondo alla Turca in gold, watercolor and colored ink](dist/assets/studio.jpg)
+[![The same 30 seconds of Mozart’s Rondo alla Turca in gold, watercolor and colored ink](dist/assets/studio.jpg)](https://cymatics.memorablecoast1.chatgpt.site/)
 
 ## One recording, three Greek goddesses
 
@@ -16,7 +20,7 @@ The three editions above share the same 30 seconds of Mozart and the same underl
 
 Open **Gift preview** to turn your print into a framed piece, a record sleeve or a card. You can add a note or your own link as a QR code. Your recording stays on your device.
 
-## Run locally
+## Run locally (optional)
 
 Requires Node.js 22 or newer. No dependency installation is needed.
 
