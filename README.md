@@ -1,6 +1,6 @@
 # CYMATICS
 
-## [Open CYMATICS ↗](https://cymatics.memorablecoast1.chatgpt.site/)
+## [Open CYMATICS ↗](https://tubaaykan.github.io/cymatics/)
 
 Start with the Mozart sample or choose an audio file. No account, installation or coding required. Audio stays on your device.
 
@@ -8,7 +8,7 @@ What would it look like to frame the way someone says *I love you*?
 
 CYMATICS turns a recording into a work of art in your browser. Try a voice note, a few bars of music or the sound of leaves outside your window. Watch the patterns change as the sound plays, or choose **Whole clip** to see a single print unfold from the first moments at the center to the last at the edges.
 
-[![The same 30 seconds of Mozart’s Rondo alla Turca in gold, watercolor and colored ink](dist/assets/studio.jpg)](https://cymatics.memorablecoast1.chatgpt.site/)
+[![The same 30 seconds of Mozart’s Rondo alla Turca in gold, watercolor and colored ink](dist/assets/studio.jpg)](https://tubaaykan.github.io/cymatics/)
 
 ## One recording, three Greek goddesses
 
@@ -32,7 +32,7 @@ npm start
 
 Open [localhost:8000](http://localhost:8000/). The studio opens with Mozart. Try [a pure tone at 528 Hz](http://localhost:8000/?f=528) or import your own audio file. Set `PORT` to change the port. Run `npm test` for the four offline test suites.
 
-For static hosting, serve `dist/` over HTTP. The [GitHub Pages workflow](https://github.com/tubaaykan/cymatics/actions/workflows/pages.yml) publishes this directory on pushes to `main` when the repository’s Pages source is set to **GitHub Actions**.
+GitHub Pages serves the root of the [`gh-pages` branch](https://github.com/tubaaykan/cymatics/tree/gh-pages). It contains the files from `dist/` and a `.nojekyll` marker. To host a copy elsewhere, serve `dist/` over HTTP.
 
 ## Motion and gift preview
 
