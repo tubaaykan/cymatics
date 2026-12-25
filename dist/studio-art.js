@@ -1,6 +1,7 @@
+import {stockColor,isMetal} from './presets.js';
 import {livePigment} from './raster.js';
 import {texture} from './art.js';
-import {random,modes} from './presets.js';
+import {random} from './presets.js';
 import {artworkField} from './composition.js';
 import {shownFrequency} from './frequencies.js';
 import {figureIndex} from './cymavis.js';
@@ -107,13 +108,13 @@ function vignette(ctx,color){
 export function renderStudio(canvas,clip,state,time,whole){
  const ctx=canvas.getContext('2d',{willReadFrequently:true}),scale=canvas.width/SIZE;
  ctx.save();ctx.setTransform(scale,0,0,scale,0,0);
- ctx.fillStyle=ctx.createPattern(texture(state.mode,state.surface),'repeat');
+ ctx.fillStyle=ctx.createPattern(texture(state.mode,state.surface,stockColor(state)),'repeat');
  ctx.fillRect(0,0,SIZE,SIZE);
  const rms=profile(clip),hz=shownFrequency(clip,time,whole);
  if(!hz||rms<1e-5){ctx.restore();return}
  const frame=clip.frames[Math.min(clip.frames.length-1,Math.floor(time*clip.fps))];
  const energy=Math.min(1,(whole?rms:frame[0])/(rms*1.6));
- if(!whole||state.mode!=='NYX'||!['Gold','Silver','Copper'].includes(state.material)){
+ if(!whole||!isMetal(state)){
   ctx.restore();return livePigment(canvas,state,hz,energy,time,clip,whole)
  }
  const weight=Math.min(1,.16+state.strength*.011)*(.84+.16*energy);
@@ -152,7 +153,7 @@ export function renderStudio(canvas,clip,state,time,whole){
   if(state.fx.has('Scratches'))ctx.fillRect(x,y,.8,r*8*fx);
   else ctx.fillRect(x,y,r,r);
  }
- vignette(ctx,modes[state.mode].background[state.surface]);
+ vignette(ctx,stockColor(state));
  ctx.restore();
  return artworkField(clip,hz,GRID,true);
 }

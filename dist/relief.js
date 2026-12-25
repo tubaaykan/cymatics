@@ -5,7 +5,7 @@ import {artworkField} from './composition.js';
 import {shownFrequency} from './frequencies.js';
 import {buffer} from './raster.js';
 import {pigment as makePigment} from './pigments.js';
-import {random} from './presets.js';
+import {random,isMetal} from './presets.js';
 
 const steps=132,N=steps+1;
 let rig;
@@ -60,7 +60,7 @@ export function renderRelief(canvas,clip,state,time,whole){
  const shine=state.fx.has('Glow')||state.fx.has('Magical sparkle')||state.material==='Neon';
  const dry=state.fx.has('Dry brush'),scratch=state.fx.has('Scratches');
  const leaf=state.fx.has('Gold leaf'),pool=state.fx.has('Pigment pooling');
- const painted=dark&&['Gold','Silver','Copper'].includes(state.material)?null:makePigment(state,ink,true);
+ const painted=isMetal(state)?null:makePigment(state,ink,true);
  const width=Math.min(.29,.125+55/size);
  const indices=surface.geometry.index.array;
  // Rasterize the actual triangles with a depth test so that turning the

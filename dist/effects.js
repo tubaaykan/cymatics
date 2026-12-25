@@ -133,13 +133,15 @@ function pools(ctx,points,swatches,power){
 }
 export function decorate(canvas,state,geometry,time){
  const fx=state.fx;
- if(!geometry||!fx.size)return;
+ const specks=state.engine==='studio'&&['Spray paint','Colored ink'].includes(state.material);
+ if(!geometry||(!fx.size&&!specks))return;
  const points=geometry.points||(geometry.xy?visible(geometry):contours(geometry));
  if(!points.length)return;
  const ctx=canvas.getContext('2d'),scale=canvas.width/1000,dark=state.mode==='NYX';
  const power=(state.effectStrength??85)/100;
  ctx.save();ctx.setTransform(scale,0,0,scale,0,0);
  const colors=state.colors.map(c=>tint(c,dark?1.2:.81));
+ if(specks)splashes(ctx,points,state.colors,state.material==='Spray paint',state.strength*.01);
  if(fx.has('Glow')){
   ctx.globalCompositeOperation='screen';
   const rng=random(541);
@@ -151,9 +153,31 @@ export function decorate(canvas,state,geometry,time){
  }
  if(fx.has('Spray'))flecks(ctx,points,colors,power,true);
  if(fx.has('Pigment pooling'))pools(ctx,points,colors,power);
- if(fx.has('Particles'))flecks(ctx,points,colors,power,false);
+ if(fx.has('Particles'))flecks(ctx,points,colors,state.material==='Neon'?power*.24:power,false);
  if(fx.has('Scratches'))scratches(ctx,points,colors,power);
  if(fx.has('Gold leaf'))gold(ctx,points,power);
  if(fx.has('Magical sparkle'))sparkle(ctx,points,power,time);
  ctx.restore()
+}
+
+// Fine spray and cohesive ink drops travel different distances from nodes.
+function splashes(ctx,points,colors,aerosol,strength){
+ const rng=random(aerosol?744:681),groups=aerosol?92:27;
+ const paths=colors.map(()=>new Path2D());
+ for(let j=0;j<groups;j++){
+  const i=2*Math.floor(rng()*points.length/2),x=points[i],y=points[i+1];
+  const turn=rng()*tau,len=16+rng()*(aerosol?86:60);
+  const ax=x+Math.sin(turn)*len,ay=y+Math.cos(turn)*len;
+  const path=paths[Math.min(colors.length-1,Math.floor((.62*x+.38*y)/1000*colors.length))];
+  for(let k=0;k<(aerosol?74:13);k++){
+   const r=(.4+rng()**5*(aerosol?2.58:3.72))*(.36+.84*strength);
+   const phi=rng()*tau,delta=rng()**1.5*(aerosol?62:36);
+   const a=ax+Math.cos(phi)*delta,b=ay+Math.sin(phi)*delta;
+   if(a<24||b<24||a>976||b>976)continue;
+   path.moveTo(a+r,b);path.arc(a,b,r,0,tau);
+  }
+ }
+ for(const [i,path] of paths.entries()){
+  ctx.fillStyle=colors[i];ctx.globalAlpha=strength*.96;ctx.fill(path);
+ }
 }

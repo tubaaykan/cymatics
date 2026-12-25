@@ -16,7 +16,7 @@ function reference(state,effect){
  return {canvas,colors};
 }
 export function sampleEffect(state,effect){
- const key=[state.mode,state.surface,state.material,...state.colors].join('/');
+ const key=[state.palette,state.mode,state.surface,state.stocks?.[state.surface],state.material,...state.colors].join('/');
  if(!cache.has(key)){
   if(cache.size>=4)cache.delete(cache.keys().next().value);
   cache.set(key,{base:reference(state).colors,tiles:new Map()});

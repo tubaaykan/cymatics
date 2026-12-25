@@ -1,3 +1,4 @@
+import {medium} from './media.js';
 // Fixed coordinates keep paper fibres, pigment edges and highlights in the
 // same place on the small preview, on the mesh and in print.
 import {random} from './presets.js';
@@ -39,39 +40,72 @@ export function ramp(colors){
  return out;
 }
 const spectrum=ramp(dye);
+// Smooth transitions without grey seams between complementary mixtures.
+function bunch(x,n){
+ const a=clamp(x)*(n-1),k=Math.floor(a),t=clamp((a-k-.25)*2);
+ return n<2?0:(k+t*t*(3-2*t))/(n-1)
+}
 const types={'Watercolor':1,'Acrylic':2,'Colored pencil':3,'Wax crayon':4,'Pastel':5,'Graphite':6,'Colored ink':7,'Spray paint':8,'Poured acrylic':9,'Opal':10,'Pearlescent pigment':11,'White chalk':12,'Neon':13};
 export function pigment(state,ink,relief=false){
  const {tooth,wash,chalk,bristle}=paper??=makePaper();
  const kind=types[state.material]||0;
+ const scan=medium(state.material),count=state.colors.length,custom=state.palette==='Custom palette';
+ const gaia=state.mode==='GAIA';
  const amount=state.strength*.01;
  const power=(state.effectStrength??85)*.01;
  const dry=state.fx.has('Dry brush')?power:0;
  const pool=state.fx.has('Pigment pooling')?power:0;
  const iridescence=state.fx.has('Iridescence')?power:0;
  // signed is the interpolated displacement, not a second synthetic wave.
- return function deposit(p,j,bg,k,u,v,signed,mask,light=1,wire=0){
+ return function deposit(p,j,bg,k,u,v,signed,mask,light=1,wire=0,slope=.014,incidence=0){
   const x=Math.min(1023,u*1024|0),y=Math.min(1023,v*1024|0),i=y*side+x;
   const n=wash[i],g=tooth[i]/255,d=chalk[i]/255,h=bristle[i]/255;
   const f=Math.abs(signed),soft=clamp(1-2.85*f),core=clamp(1-10*f);
   const position=.52*u+.48*v,weight=clamp(.05+.92*position+.28*n);
-  let alpha=0,t=weight,gloss=0,shade=1;
+  let alpha=0,t=weight,gloss=0,shade=1,fire=0,depth=0;
+  let m=i*4;
+  if(scan&&(kind===9||kind===7||kind===11)){
+   // Stretch marbling with the local displacement, never with time.
+   const w=kind===9?42:30;
+   const a=clamp(.065+.87*u+(signed*w+n*18)/1024);
+   const b=clamp(.065+.87*v+(-signed*w*.44+n*23)/1024);
+   m=((a*1023|0)+(b*1023|0)*1024)*4;
+  }
+  const tone=scan?scan[m+1]/255:.5+n*.52,grain=scan?scan[m]/255:.5+n*.8;
+  const body=.52*u+.48*v+.37*n;
+  const distance=f/(.0036+.78*slope);
+  const lip=clamp(.5+incidence*.5);
   switch(kind){
-   case 1:{ // water migrates, leaving an uneven darker rim
-    const a=Math.abs(signed+.18*n+.048*(d-.5));
-    const tide=.24+.29*n+.08*d;
-    alpha=.46*clamp(1-a/.52)+.18*clamp(1-a/.72)+.23*core+
-      .31*tent(a,tide,.017)+.16*tent(a,tide*.5,.014)+.14*tent(a,.43+n*.34,.022);
-    alpha*=.76+.36*g+.3*n;
-    shade=.96+.17*d-.14*core;
-    t=clamp(weight+.64*n+signed*.24);
+   case 1:{ // Water migrates and dries at the edges of overlapping washes.
+    const dye=clamp(1.09-tone*1.12);
+    const wet=gaia?.7:.84;
+    const pool=Math.abs(signed+.22*n+.12*(tone-.5)+.019*(d-.5));
+    const a=clamp(1-pool/(.42+.18*n)),b=clamp(1-Math.abs(signed-.14*n-.14)/.52);
+    const edge=pool-.265-.23*n-.072*(dye-.4);
+    const bloom=.75*tent(edge,0,.025)+.28*tent(edge,-.042,.059);
+    const stain=clamp(.86-1.42*f+.65*n);
+    const sediment=.36+1.25*dye+.14*(g-.5);
+    alpha=wet*((a*.69+b*.38+stain*.37)*sediment+.19*soft+.45*bloom+.18*tent(pool,.13,.025)*dye);
+    alpha+=clamp((dye-.54)*3)*clamp(1.12-f*1.12)*.44;
+    shade=1.02-.37*dye+.10*d-.16*bloom;
+    t=bunch(.60*u+.40*v+.53*n-.16*signed+.13*(tone-.5),count)*.70+.30*clamp(body+signed*.24);
     break
    }
-   case 2:{ // loaded flat brush with opaque, bristled edges
-    const ridge=fract(21*signed+.7*n+.22*h),body=clamp((.205+.10*n+.09*h-f)*52);
-    alpha=body*(.87+.2*h)+.7*tent(f,.32+n*.18,.026)*h+.52*tent(f,.43,.01);
-    t=clamp(Math.round((weight+signed*.52+.12*n)*5)/5+.04*h);
-    gloss=.29*tent(ridge,.26,.12)+.52*tent(f,.183+.08*n,.009);
-    shade=.76+.33*h+.13*ridge;
+   case 2:{ // Dense acrylic under raking light. Edge impasto and dry bristles.
+    const height=scan?clamp((tone-.55)*2.65):d;
+    const bristles=fract(21*signed+1.4*n+.08*h);
+    const width=.256+.14*n+.069*(height-.5)+.019*(h-.5);
+    const border=width-f;
+    const blade=clamp(.65+border*95);
+    const edge=tent(border,.012,.024);
+    const skip=tent(border,-.036,.05)*clamp((height-.5)*3);
+    const trail=tent(bristles,.45,.28);
+    alpha=1.18*blade+skip*.92+.86*tent(border,-.052,.008)*height;
+    const w=clamp(.48*u+.52*v+.21*n+signed*.36+.083*(height-.5));
+    t=bunch(w,count)*.87+w*.13;
+    shade=.32+.81*height+.11*trail-.20*edge*lip;
+    gloss=.62*clamp((tone-.88)*10)+.1*trail*height+.61*edge*(1-lip);
+    depth=.28*tent(border,-.012,.03)*lip;
     break
    }
    case 3:{ // fine parallel pencil marks, multiple sharp contour passes
@@ -92,12 +126,16 @@ export function pigment(state,ink,relief=false){
     shade=.84+.26*g;
     break
    }
-   case 5:{ // soft pastel sticks leave a dusty halo around a dense centre
-    const smudge=clamp(1-Math.abs(signed+.136*n)/(.52+.21*n));
-    alpha=smudge*(.36+.6*g+.42*d)+.23*soft+.55*tent(f,.245,.052)*d*d;
-    if(g>.86)alpha+=.39*clamp(1.2-f*1.53);
-    t=clamp(weight+.39*n+.37*signed);
-    shade=.86+.19*d;gloss=.18*d;
+   case 5:{ // Matte dry powder picks up on the tooth, with softer rubbed areas.
+    const rub=clamp(1-Math.abs(signed+.15*n)/(.49+.33*n));
+    const grit=clamp(.63*d+.37*g+.66*(tone-.72));
+    const drag=clamp(1.12-2.6*f+.18*n+.28*(grain-.74));
+    const dust=clamp((grit-.27)*3.9);
+    alpha=rub*(.45+.56*dust)+.68*drag*dust+.31*tent(f,.19+.135*n,.06)*grit;
+    if(g>.92||tone>.94)alpha+=.39*clamp(1.18-f*1.55);
+    t=bunch(body+.20*signed+.1*(grain-tone),count)*.69+.31*clamp(body-.12*signed);
+    shade=.76+.37*grit;
+    gloss=(gaia?.14:.18)+.32*grit+.18*clamp((tone-.8)*6);
     break
    }
    case 6:{ // graphite with fine, crossing hatch directions
@@ -108,44 +146,74 @@ export function pigment(state,ink,relief=false){
     t=clamp(.16+1.4*f+.27*g);shade=.6+.33*d;
     break
    }
-   case 7:{ // coloured ink with a crisp nib and fine satellite lines
-    const a=Math.abs(signed+.012*n);
-    alpha=.96*clamp((.06+.037*n-a)*96)+.85*tent(a,.105,.012)+.72*tent(a,.171,.007)+.48*tent(a,.32,.005)+.36*soft*soft;
-    t=clamp(1.15*position-.07+.32*signed+.10*n);
-    shade=.76+.22*soft;break
-   }
-   case 8:{ // atomized pigment and sparse heavy droplets
-    const spray=clamp(1-f*1.96+n*.52),spot=tooth[(y>>2)*side+(x>>2)]/255;
-    alpha=.3*spray*spray+(g<.58*spray*spray?.98:0)+(spot>.94&&spray>.09?.94:0)+(d>.70&&soft>.2?.62:0);
-    t=clamp(weight+.48*n+.24*(spot-.5));shade=.8+.24*g;break
-   }
-   case 9:{ // fluid acrylic, folded bands with white seams and lacquer
-    const a=signed+.135*n+.037*Math.sin(20*n+signed*17);
-    const flow=fract(3.55*a+n*.55+position*1.1);
-    const body=clamp((.455+.31*n-f)*45);
-    alpha=body*.98+.8*tent(f,.515+.24*n,.021);
-    t=clamp(.03+.94*flow);
-    gloss=.86*tent(flow,.04,.05)+.38*tent(flow,.79,.095)+.57*tent(f,.42+.3*n,.013);
-    shade=.77+.28*flow;
+   case 7:{ // Alcohol ink on sealed paper. Translucent veils and very dark run lines.
+    const film=scan?(.46*grain+.36*tone+.18*scan[m+2]/255):d;
+    const dark=clamp((.36-film)*4.5);
+    const fold=signed+.12*n;
+    const lobe=clamp(.52+(.226+.14*n+.075*film-Math.abs(fold))*32);
+    const ribbon=clamp(1-Math.abs(fold+.155)/.24);
+    const rim=tent(Math.abs(fold),.226+.14*n+.075*film,.011);
+    const nib=clamp((.023+.015*n-Math.abs(signed))*118);
+    const hair=tent(fold,-.074,.005)+tent(fold,.109,.006);
+    alpha=.84*nib+lobe*(.35+.66*dark+.34*(1-film))+.46*ribbon+.65*rim+.58*hair;
+    alpha+=.54*dark*clamp(1.1-f*1.6);
+    t=clamp(.68*u+.32*v+.32*n+.41*signed+.19*(grain-tone));
+    shade=1.12-.63*dark-.31*nib-.36*rim-.33*hair;
+    gloss=.10*clamp((film-.45)*4);
     break
    }
-   case 10:{ // opal fragments with planar flashes under translucent milk
-    const a=(x+.42*y)/36+n*1.3,b=(y-.24*x)/32+n*.86;
-    const facet=(Math.floor(a)*79+Math.floor(b)*161+(fract(a)+fract(b)<1?0:67))&1023;
-    const flash=tooth[facet]/255;
-    alpha=clamp((.225+.19*n+.16*flash-f)*12)*(.76+.32*d)+.68*tent(f,.402,.013)+.45*tent(f,.49,.008);
-    t=clamp(.36*position+.64*flash+.33*n);
-    shade=.69+.34*flash-.2*core;
-    gloss=.11+.29*flash+.37*tent(fract(a+b),.46,.11)+(g>.976?.52:0);
+   case 8:{ // The dense nozzle path falls away into an aerosol of separate drops.
+    const mist=1/(1+distance*distance*.0023);
+    const cloud=clamp(1.1-f*1.76+.22*n);
+    const dense=clamp(.84*mist+.47*cloud*cloud);
+    const droplet=clamp((.27-tone)*5.8);
+    const speck=g<.56*dense*dense?1:g<.65*dense?.51:0;
+    alpha=.76*dense*dense+.28*cloud*mist+.65*speck+droplet*clamp(1.12-f*.91)+.14*(1-tone)*cloud;
+    t=bunch(.62*u+.38*v+.16*n-.14*signed,count);
+    shade=.82+.16*g+.18*mist;
     break
    }
-   case 11:{ // nacre catches long pearly highlights instead of facets
-    const sheen=.5+.5*Math.sin(23*signed+1.4*n+u*7-v*4);
-    const pearl=.5+.5*Math.cos(8*signed+v*9+1.8*n);
-    alpha=clamp((.54-f)*5)*(.71+.24*pearl)+.7*tent(f,.57,.012);
-    t=clamp(.5*weight+.48*pearl+.1*n);
-    gloss=.11+.64*sheen**3+.2*pearl**3+(g>.95?.29:0);
-    shade=.63+.42*pearl+.075*g;
+   case 9:{ // Pigment streams fold into one another with wet white cellular lacing.
+    const flow=signed+.15*n+.028*Math.sin(16*n+signed*8+u*5);
+    const swirl=.49+.46*Math.sin(flow*10.4-2.9*u+3.1*v+.55*(tone-grain));
+    const lace=clamp((tone-.59)*3.5);
+    const glaze=clamp(1.07-1.4*f+.12*n);
+    const band=tent(flow,.12+.098*n,.016)+tent(flow,-.22+.12*n,.022);
+    const fine=tent(flow,.072,.005)+tent(flow,-.187,.005);
+    alpha=1.24*clamp((.374+.22*n+.105*tone-f)*23);
+    t=clamp(.22*body+.61*swirl+.24*grain+.084*(grain-tone));
+    shade=.55+.86*clamp(tone*1.15)+.15*glaze;
+    gloss=(.77*lace+.72*band+.48*fine+.20*tent(flow,-.08,.06))*(.71+.28*glaze);
+    break
+   }
+   case 10:{ // Luminous fire suspended at depth beneath a polished opal surface.
+    const blue=scan?scan[m+2]/255:g;
+    const ir=scan?Math.max(grain,tone,blue)-Math.min(grain,tone,blue):.27;
+    const gem=clamp(1-f/(.53+.15*n));
+    const reflection=clamp(1-Math.abs(signed+.11+.12*n)/.064);
+    const glass=tent(signed,-.19-.11*n,.019);
+    const flash=clamp(2.35*ir-.12);
+    const contour=tent(signed,.26+.1*n,.063);
+    t=clamp(.22+.39*body+.26*signed+.40*(grain-tone)+.32*n);
+    alpha=1.22*clamp(gem*1.8)+.59*flash*clamp(1.32-f*1.65);
+    const base=clamp(.25+.74*gem+.25*(blue-.64));
+    fire=scan?(custom?.16:.99)*clamp(.41+.78*flash+.21*gem):0;
+    shade=.41+.68*base-.27*contour+.23*(1-lip)*gem;
+    gloss=.04+.24*gem+.36*reflection*reflection+.49*glass*(1-lip);
+    gloss*=1-.76*flash;
+    break
+   }
+   case 11:{ // Mica catches light in broad satin folds and pinpoint highlights.
+    const sheen=.5+.5*Math.cos(5.8*signed+2.6*n+u*7+v*6);
+    const pearl=.5+.5*Math.sin(4*signed+u*5+v*6+1.2*n);
+    const lustre=clamp((tone-.55)*2.45);
+    const dust=clamp((g-.95)*18)*(.42+.58*sheen);
+    const light=clamp(.16+.48*sheen+.36*lustre);
+    alpha=clamp(1.27-.88*f+.24*n+.12*lustre)*(.91+.22*pearl);
+    t=clamp(.24*body+.68*pearl+.14*lustre+.16*n);
+    shade=.61+.34*sheen+.28*lustre+.06*d;
+    gloss=.16+.64*light**4+.55*clamp((tone-.86)*6.8)+.48*dust;
+    fire=scan?(custom?.07:.49):0;
     break
    }
    case 12:{
@@ -153,9 +221,16 @@ export function pigment(state,ink,relief=false){
     if(d<.3)alpha*=.25;
     break
    }
-   case 13:{
-    alpha=1.2*core+.43*soft*soft+.83*tent(f,.18,.012);
-    gloss=.88*clamp(1-f*56);break
+   case 13:{ // Use physical distance to the nodal line for a uniform neon tube.
+    const r=distance*(1.20-.38*amount);
+    const tube=clamp((5.1-r)*1.4);
+    const spine=clamp((2.94-r)*1.5);
+    const gas=1/(1+.012*r*r),spill=1/(1+.0017*r*r);
+    alpha=.49*spill+.87*gas+.86*tube;
+    t=bunch(.055+.59*u+.33*v+.105*n,count)*.66+.34*weight;
+    shade=1.11+.56*gas+.20*tube;
+    gloss=(.85*spine+.17*tube+.33*tent(r,4.24,.42))*clamp((ink[(t*1023|0)*3]+ink[(t*1023|0)*3+1]+ink[(t*1023|0)*3+2])/128);
+    break
    }
    default:{
     alpha=.38*soft+.86*core+.52*tent(f,.18,.009);
@@ -178,8 +253,18 @@ export function pigment(state,ink,relief=false){
    if(h>.81&&scrape>.37)alpha+=.54*dry*clamp(1.6-2.6*f);
   }
   alpha=clamp(alpha)*clamp(mask*(.05+1.16*amount));
-  const q=(t*1023|0)*3;
+  const q=(clamp(t)*1023|0)*3;
   let r=ink[q]*shade,b=ink[q+2]*shade,green=ink[q+1]*shade;
+  if(fire){
+   // Saturated inclusions are strongest in the stone. A custom pigment
+   // shifts their base while preserving the fine-scale luminance response.
+   const sat=kind===10?2.16:1.21;
+   const neutral=(scan[m]+scan[m+1]+scan[m+2])/3;
+   r+=(shade*(neutral+(scan[m]-neutral)*sat)-r)*fire;
+   green+=(shade*(neutral+(scan[m+1]-neutral)*sat)-green)*fire;
+   b+=(shade*(neutral+(scan[m+2]-neutral)*sat)-b)*fire;
+  }
+  if(depth)depth*=mask*amount*(1-alpha);
   if(iridescence){
    const band=fract(1.47*u+.76*v+1.1*signed+.87*n+.17*(1-light));
    const bq=(band*1023|0)*3,z=clamp(1.04*iridescence);
@@ -187,9 +272,9 @@ export function pigment(state,ink,relief=false){
    alpha=clamp(alpha+.6*iridescence*soft*mask);gloss*=.44;
   }
   gloss=clamp(gloss);
-  p[j]=bg[k]*(1-alpha)+alpha*(r+(255-r)*gloss);
-  p[j+1]=bg[k+1]*(1-alpha)+alpha*(green+(255-green)*gloss);
-  p[j+2]=bg[k+2]*(1-alpha)+alpha*(b+(255-b)*gloss);
+  p[j]=bg[k]*(1-alpha-depth)+alpha*(r+(255-r)*gloss);
+  p[j+1]=bg[k+1]*(1-alpha-depth)+alpha*(green+(255-green)*gloss);
+  p[j+2]=bg[k+2]*(1-alpha-depth)+alpha*(b+(255-b)*gloss);
   p[j+3]=255;
  }
 }

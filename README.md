@@ -1,25 +1,50 @@
 # CYMATICS
 
-[Open CYMATICS Studio](https://tubaaykan.github.io/cymatics/) · [Deployment status](https://github.com/tubaaykan/cymatics/actions/workflows/pages.yml)
+What would it look like to frame the way someone says *I love you*?
 
-The studio is deployed automatically from `dist/` on pushes to `main` once GitHub Pages is enabled. In repository Settings → Pages → Build and deployment, select **GitHub Actions** for Source. The public link becomes available after a successful deployment.
+CYMATICS turns a recording into a work of art in your browser. Try a voice note, a few bars of music or the sound of leaves outside your window. Watch the patterns change as the sound plays, or choose **Whole clip** to see a single print unfold from the first moments at the center to the last at the edges.
 
+![The same 30 seconds of Mozart’s Rondo alla Turca in gold, watercolor and colored ink](dist/assets/studio.jpg)
 
-Interactive sound visualization studio with live audio analysis, pigment rendering and 3D relief.
+## One recording, three Greek goddesses
+
+The three editions above share the same 30 seconds of Mozart and the same underlying vibration pattern.
+
+- **NYX** draws on the night sky. Gold catches the light on a dark surface.
+- **GAIA** takes her name from the Earth. Watercolor settles into the texture of paper.
+- **IRIS**, goddess of the rainbow and a messenger, carries the sound in layers of colored ink.
+
+Open **Gift preview** to turn your print into a framed piece, a record sleeve or a card. You can add a note or your own link as a QR code. Your recording stays on your device.
 
 ## Run locally
 
 Requires Node.js 22 or newer. No dependency installation is needed.
 
 ```sh
+git clone https://github.com/tubaaykan/cymatics.git
+cd cymatics
 npm start
 ```
 
-Open http://localhost:8000. Microphone access requires localhost or HTTPS. Set `PORT` to change the port. Run `npm test` for the offline verification suite.
+Open [localhost:8000](http://localhost:8000/). The studio opens with Mozart. Try [a pure tone at 528 Hz](http://localhost:8000/?f=528) or import your own audio file. Set `PORT` to change the port. Run `npm test` for the four offline test suites.
 
-For static hosting, publish the contents of `dist/` as the site root.
+For static hosting, serve `dist/` over HTTP. The [GitHub Pages workflow](https://github.com/tubaaykan/cymatics/actions/workflows/pages.yml) publishes this directory on pushes to `main` when the repository’s Pages source is set to **GitHub Actions**.
 
-Serve `dist/` over HTTP. The default opens the Mozart recording. A link ending in `?f=528` opens Pure tones at 528 Hz without autoplay.
+## Motion and gift preview
+
+On desktops, hover a mode or appearance swatch to render a temporary sample from the current sound. Choose Gift preview to capture the displayed artwork and waveform. In the regular 2D studio you can also click the artwork. Dragging still rotates a relief. The interface respects reduced motion.
+
+Choose a frame, record sleeve or card and edit the printed title. The QR stores a readable note or an HTTPS link of up to 480 UTF-8 bytes. Anyone with the print can read the code. No recording is uploaded. Preview QR displays the encoded content before saving. Save downloads a PNG of the printable design without the staging props. The original studio Export still produces the artwork alone.
+
+The QR encoder in `dist/vendor/qr.js` is adapted from Kazuhiko Arase's QRCode via qrcode-terminal with UTF-8 ECI support. See `dist/vendor/qr-LICENSE.txt`.
+
+## Materials and paper
+
+Gold, silver and copper keep their native colors. Each editable material keeps its own custom palette while the tab is open. The row below Wheel or Grid includes pure black and white. Surface color is stored independently for each surface and mode. Reset beside the paper swatches restores just the active surface.
+
+Eight local texture maps in `dist/assets/media` contribute grain, specular response, pigment concentration, or opal inclusions to the audio-derived field. Changing the sound still changes the contours. The neon tube uses an interpolated field gradient to give the luminous center a consistent width. No photo filter is applied to the studio canvas.
+
+Live capture still exports the unframed PNG and shows a temporary instant print. Save photo downloads a separate white-bordered print with the mode and playback time. The print worker uses the same rendering pipeline as the preview, with a main-thread fallback on older browsers.
 
 ## CymaVis source
 The studio uses the actual signed square-plate modes and frequency functions from the MIT-licensed [cymavis-mcp 0.9.0](https://cymavis.com/mcp). See `dist/cymavis.js` and `dist/CymaVis-LICENSE.txt`. All three renderers use the same (m, n, sign) for every frequency. The 20 shortcuts combine the [frequency guide](https://cymavis.com/frequency), [Solfeggio guide](https://cymavis.com/learn/solfeggio-frequencies) and [Chladni controls](https://cymavis.com/chladni). The upstream copyright and license are retained with the source.

@@ -1,3 +1,4 @@
+import {stockColor,isMetal} from './presets.js';
 // A small CPU rasterizer shared by live playback and the 3D mesh.
 // The grid, pigments and camera are independent of output resolution.
 import {artworkField} from './composition.js';
@@ -13,7 +14,7 @@ export function buffer(canvas,state){
   image=ctx.createImageData(size,size);
   if(size<=2000)frames.set(canvas,image);
  }
- const paper=texture(state.mode,state.surface);
+ const paper=texture(state.mode,state.surface,stockColor(state));
  if(!tiles.has(paper))tiles.set(paper,paper.getContext('2d').getImageData(0,0,160,160).data);
  const bg=tiles.get(paper),pixels=image.data;
  const ink=ramp(state.colors);
@@ -46,11 +47,31 @@ function coordinate(size,steps){
  }
  return {out,ix,fade,pos}
 }
+// Differentiate on the grid, then interpolate the derivative itself. A
+// per-cell derivative produces visible steps in the halo of a narrow tube.
+const derivatives=new WeakMap();
+function normals(field,steps){
+ if(derivatives.has(field))return derivatives.get(field);
+ const pitch=steps+1,dx=new Float32Array(field.length),dy=new Float32Array(field.length);
+ for(let y=0;y<=steps;y++)for(let x=0;x<=steps;x++){
+  const i=y*pitch+x;
+  dx[i]=x===0?field[i+1]-field[i]:x===steps?field[i]-field[i-1]:(field[i+1]-field[i-1])*.5;
+  dy[i]=y===0?field[i+pitch]-field[i]:y===steps?field[i]-field[i-pitch]:(field[i+pitch]-field[i-pitch])*.5;
+ }
+ const result={dx,dy};
+ derivatives.set(field,result);
+ return result;
+}
+function blend(a,i,b,u,v){
+ const top=a[i]+u*(a[i+1]-a[i]);
+ return top+v*(a[b]+u*(a[b+1]-a[b])-top);
+}
 export function livePigment(canvas,state,hz,energy,time,clip=null,whole=false){
- const painted=state.mode!=='NYX'||!['Gold','Silver','Copper'].includes(state.material);
+ const painted=!isMetal(state);
  const {ctx,size,image,pixels:p,ink,bg,coords}=buffer(canvas,state);
  const inked=painted?pigment(state,ink):null;
  const steps=168,field=artworkField(clip,hz,steps,whole),{out,ix,fade,pos}=coordinate(size,steps);
+ const grad=painted&&['Neon','Spray paint','Acrylic','Opal'].includes(state.material)?normals(field,steps):null;
  const amount=(state.effectStrength??85)/100;
  const spray=state.fx.has('Particles');
  const glow=state.fx.has('Glow');
@@ -68,7 +89,13 @@ export function livePigment(canvas,state,hz,energy,time,clip=null,whole=false){
    const a=field[i]+u*(field[i+1]-field[i]);
    const value=a+v*(field[b]+u*(field[b+1]-field[b])-a);
    if(inked){
-    inked(p,j,bg,k,x/size,y/size,value,weight*(whole?1:.73+.27*energy));
+    let slope=.014,incidence=0;
+    if(grad){
+     const dx=blend(grad.dx,i,b,u,v),dy=blend(grad.dy,i,b,u,v);
+     const length=Math.sqrt(dx*dx+dy*dy)+.0001;
+     slope=length*steps/936;incidence=(dx*.5+dy*.86)/length;
+    }
+    inked(p,j,bg,k,(x+.5)/size,(y+.5)/size,value,weight*(whole?1:.73+.27*energy),1,0,slope,incidence);
     continue
    }
    const f=Math.min(D-1,Math.floor(Math.abs(value)*D));

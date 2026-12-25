@@ -11,6 +11,7 @@
   <link rel="preload" href="fonts/cormorant.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
   <script src="vendor/gsap.min.js" defer></script>
+  <link rel="stylesheet" href="motion.css">
 </head>
 <body data-mode="NYX">
 <header class="mast">
@@ -116,5 +117,86 @@
 </dialog>
 <audio id="audio" preload="none"></audio>
 <script type="module" src="app.js"></script>
+<template id="gift-ui">
+  <button type="button" class="gift-action" id="gift" aria-label="Gift preview" title="Gift preview" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4.25 11.25V21h15.5v-9.75M12 7v14M2.5 7.25h19v4h-19z"/>
+      <path d="M12 7C11.1 3 8.8 1.4 7 2.5 4 4.5 6.5 7.2 12 7.2 17.5 7.2 20 4.5 17 2.5 15.2 1.4 12.9 3 12 7Z"/>
+    </svg>
+    <span>Gift<span class="gift-long"> preview</span></span>
+  </button>
+  <div id="peek" aria-hidden="true">
+    <canvas width="384" height="384"></canvas>
+    <div><b></b><span></span></div>
+  </div>
+  <dialog id="atelier" aria-labelledby="gift-head">
+    <div class="gift-layout">
+      <button id="leaveGift" class="gift-close" aria-label="Close gift preview" title="Close gift preview">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>
+      </button>
+      <section class="scene" aria-label="Gift mockup" data-kind="frame">
+        <div class="room"></div>
+        <div class="exhibit">
+          <div class="product">
+            <div class="sleeve-vinyl"><i></i></div>
+            <div class="envelope"></div>
+            <button type="button" class="mount" aria-label="Zoom in on gift" aria-pressed="false">
+              <canvas id="paper" role="img" aria-label="Framed artwork with a scannable note"></canvas>
+            </button>
+          </div>
+        </div>
+        <button id="zoomPaper" class="zoom-paper" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5M7.5 10.5h6"/><path class="plus-stroke" d="M10.5 7.5v6"/></svg>
+          <span>View detail</span>
+        </button>
+      </section>
+      <section class="gift-options">
+        <div class="gift-kicker"><img src="assets/mark.svg" width="22" height="22" alt="">CYMATICS</div>
+        <div id="customise">
+          <h2 id="gift-head">A sound to keep</h2>
+          <p>Turn your sound into a gift. Hide a note or a link in the QR code.</p>
+          <div id="formats" role="group" aria-label="Gift format">
+            <button data-format="frame" aria-pressed="true"><span><canvas></canvas></span>Frame</button>
+            <button data-format="sleeve" aria-pressed="false"><span><canvas></canvas></span>Record sleeve</button>
+            <button data-format="card" aria-pressed="false"><span><canvas></canvas></span>Card</button>
+          </div>
+          <div class="field">
+            <label for="inscription">Printed title</label>
+            <input id="inscription" maxlength="36" placeholder="For you" value="For you" autocomplete="off">
+          </div>
+          <div class="field hidden-note">
+            <div class="field-line">
+              <label for="secret">Hidden note</label>
+              <div id="qrType" role="group" aria-label="QR content">
+                <button aria-pressed="true" data-qr="note">Note</button>
+                <button aria-pressed="false" data-qr="link">Link</button>
+              </div>
+            </div>
+            <textarea id="secret" rows="2" maxlength="160" placeholder="Leave them a few words…" aria-describedby="qrHelp">I still remember the first time we heard this together.</textarea>
+            <input id="destination" type="url" autocomplete="off" inputmode="url" maxlength="350" placeholder="https://…" aria-label="Link for the QR code" aria-describedby="qrHelp" hidden>
+            <p id="qrHelp">Anyone who scans can read the note. Audio stays on this device.</p>
+          </div>
+          <div class="gift-buttons">
+            <button id="saveGift" class="save-gift">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+              <span>Save print</span>
+            </button>
+            <button id="scanGift" class="scan-gift">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4m-7 0v4h3m4-7h-1m1 7h-2"/></svg>Preview QR
+            </button>
+          </div>
+          <div id="giftStatus" role="status"></div>
+        </div>
+        <div id="qrDetail" hidden>
+          <h2 id="qrHeading" tabindex="-1">Scan to read</h2>
+          <canvas id="largeQR" aria-label="Your scannable QR code" role="img"></canvas>
+          <p id="qrContents" dir="auto"></p>
+          <button type="button" class="save-gift" id="backGift">Back to gift</button>
+        </div>
+      </section>
+    </div>
+  </dialog>
+</template>
+<script type="module" src="motion.js"></script>
 </body>
 </html>

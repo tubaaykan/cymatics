@@ -5,21 +5,23 @@ export const modes={
 };
 export function random(seed){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}}
 export const materials={
- NYX:{Silver:['#8e949d','#f1f3f5','#7f8e9c','#ccd7df'],Copper:['#ce8259','#ffd0a3','#985d47','#efae87'],'White chalk':['#dddcd5','#f9f8ef','#bbb8b1'],Neon:['#f93bcc','#23e6fa','#a369ff'],Pastel:['#e1abc5','#b3b3de','#a3ccc3']},
+ NYX:{Silver:['#8e949d','#f1f3f5','#7f8e9c','#ccd7df'],Copper:['#ce8259','#ffd0a3','#985d47','#efae87'],'White chalk':['#dddcd5','#f9f8ef','#bbb8b1'],Neon:['#ff005b','#ff00c8','#830aff','#005bff','#00fcff'],Pastel:['#97caff','#b5a2ff','#ff9ebc','#ffbe95','#ffe4a8']},
  GAIA:{
-  Watercolor:['#642845','#c24f41','#bf9441','#276c64'],
-  Acrylic:['#143854','#09847c','#e88737','#bf3724'],
+  Watercolor:['#532059','#b8214b','#f25826','#eca33e','#14746c','#183c65'],
+  Acrylic:['#102856','#006780','#009889','#f9af40','#f4571e','#a51a25'],
   'Colored pencil':['#193d7b','#587543','#d34227','#722f4c'],
   'Wax crayon':['#c83726','#f18719','#267856','#193e80'],
-  Pastel:['#b44967','#dc7751','#8263a3','#358981'],
+  Pastel:['#6655ad','#bb71a7','#f47d68','#ffbb77','#53aaa8','#396ea6'],
   Graphite:['#151719','#3e4248','#65676b','#919598']
  },
  IRIS:{
-  'Colored ink':['#006eb6','#7c18cf','#de106d','#ff662c'],
-  'Spray paint':['#143cdb','#00b9cb','#ee008b','#8b1de7'],
-  'Poured acrylic':['#321689','#0942db','#00cbb9','#f63382','#fd9a24'],
-  Watercolor:['#1674d2','#00ae93','#7b49dd','#f71b62'],
-  Opal:['#1665b7','#17bead','#96dbd4','#9765f4','#ff8294','#ffbd5b'],
-  'Pearlescent pigment':['#9ebcd9','#8061a9','#db93ad','#84d3cf','#627caf']
+  'Colored ink':['#051796','#00acfa','#331ec7','#9600ac','#f50070','#ff4700'],
+  'Spray paint':['#00ddf6','#003dff','#6900ec','#ff0078','#ff5714'],
+  'Poured acrylic':['#1f1057','#2732b8','#00d1df','#2441ac','#630d8f','#ff357c'],
+  Watercolor:['#04856b','#01c998','#00b5e3','#0053c0','#6c12b5','#ee1362'],
+  Opal:['#4667bc','#24e5cc','#a7dafa','#ad86f1','#ff87ac','#ffcf69'],
+  'Pearlescent pigment':['#60c3ca','#6663a1','#d089b1','#ffdeb9','#e799be','#9476b9']
  }
 };
+export const isMetal=look=>look.mode==='NYX'&&['Gold','Silver','Copper'].includes(look.material);
+export const stockColor=(look,index=look.surface)=>look.stocks?.[index]||modes[look.mode].background[index];

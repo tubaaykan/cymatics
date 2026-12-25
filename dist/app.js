@@ -1,16 +1,17 @@
 import {frequencyFacts} from './cymavis.js';
 import {presets,inRange,shownFrequency,describe} from './frequencies.js';
 import {sampleEffect} from './samples.js';
-import {modes,materials} from './presets.js';
+import {modes,materials,isMetal,stockColor} from './presets.js';
 import {texture} from './art.js';
-import {decorate} from './effects.js';
-import {renderPlate} from './plate-art.js';
-import {renderStudio} from './studio-art.js';
+import {finishes,loadMedia,medium} from './media.js';
+const mediaReady=loadMedia();
+import {paint} from './paint.js';
 import {decodeClip, calibrationTone, simulate} from './audio-input.js';
-import {renderRelief,releaseRelief} from './relief.js';
+import {releaseRelief} from './relief.js';
 const $=s=>document.getElementById(s);
 const paths={audio:'M3 10v4m4-8v12m5-16v20m5-15v10m4-7v4',analysis:'M3 18v-4m5 4V7m5 11V4m5 14v-9',volume:'M3 10h4l5-4v12l-5-4H3z M16 8q5 4 0 8',restart:'M5 9a8 8 0 1 1-1 6 M4 4v6h6',play:'m8 5 11 7-11 7z',pause:'M8 5v14m7-14v14',layers:'m3 8 9-5 9 5-9 5z M3 12l9 5 9-5 M3 16l9 5 9-5',image:'M3 4h18v16H3z M4 17l5-6 4 4 3-4 5 6 M7 8h1',video:'M3 6h13v12H3z M16 10l5-3v10l-5-3',download:'M12 3v11m-5-5 5 5 5-5 M4 16v4h16v-4',camera:'M3 7h4l2-3h6l2 3h4v13H3z M15.5 13a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0',adjust:'M3 6h8m4 0h6M3 12h2m4 0h12M3 18h10m4 0h4 M11 3v6M5 9v6m8 0v6'};
 Object.assign(paths,{
+ lock:'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3',
  info:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 11v6M12 7v.5',
  close:'m5 5 14 14M19 5 5 19',chevron:'m6 9 6 6 6-6',
  upload:'M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4M7 9l5-5 5 5M12 4v12',
@@ -24,11 +25,12 @@ Object.assign(paths,{
  cube:'M12 2.5 21 7.5v10l-9 5-9-5v-10zM3 7.5l9 5 9-5m-9 5v10',
  expand:'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5',shrink:'M9 4v5H4m11-5v5h5m0 6h-5v5m-6 0v-5H4',
  check:'m4 12 5 5 11-11',orbit:'M4 9c-5 3-1 7 8 7s13-4 8-7M9 13l4 3-4 3M5 12a7 7 0 0 1 14 0M7 18q5 5 10 0',
- NYX:'M20 15.1A9.1 9.1 0 0 1 9 3.2 9.3 9.3 0 1 0 20 15.1ZM16 2v6m-3-3h6m2 4v2m-1-1h2',
- GAIA:'M5 18C.5 5.5 13 6 20.5 3 21 14 18 22 5 18Zm-2 3L16 8m-7 7v-4m3 1h4',
- IRIS:'M2 12C8 3 16 3 22 12 16 21 8 21 2 12ZM16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM12 3V1m0 22v-2'
+ GAIA:'M5 18C.5 5.5 13 6 20.5 3 21 14 18 22 5 18Zm-2 3L16 8m-7 7v-4m3 1h4'
 });
-function icon(n){return '<svg viewBox="0 0 24 24" fill="'+(n==='play'?'currentColor':'none')+'" stroke="currentColor" stroke-width="'+(n==='grain'?3:n==='pause'?3.5:1.55)+'" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+paths[n]+'"/></svg>'}
+function icon(n){
+ if(n==='NYX')return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 15.1A9.1 9.1 0 0 1 9 3.2 9.3 9.3 0 1 0 20 15.1Z"/><path class="star" d="M16 1.8Q16.4 4.7 19.3 5.2Q16.4 5.6 16 8.6Q15.6 5.6 12.7 5.2Q15.6 4.7 16 1.8Z"/><path class="star small" d="M21 8v3.8M19.2 9.9h3.6"/></svg>';
+ if(n==='IRIS')return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12C8 3 16 3 22 12 16 21 8 21 2 12ZM12 3V1m0 22v-2"/><g class="pupil"><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="10.9" cy="10.8" r=".72" fill="var(--bar)" stroke="none"/></g></svg>';
+ return '<svg viewBox="0 0 24 24" fill="'+(n==='play'?'currentColor':'none')+'" stroke="currentColor" stroke-width="'+(n==='grain'?3:n==='pause'?3.5:1.55)+'" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+paths[n]+'"/></svg>'}
 document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
 $('emblem').innerHTML='<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width=".9">'+Array.from({length:8},(_,i)=>'<ellipse cx="20" cy="20" rx="8" ry="18" transform="rotate('+i*22.5+' 20 20)"/>').join('')+'</svg>';
 const state={engine:'studio',mode:'NYX',tab:'Material',view:'Whole-clip artwork',surface:0,material:'Gold',colors:[],fx:new Set(),strength:75,effectStrength:85,picker:'Wheel',active:0,palette:'Sound palette',yaw:-.42,tilt:.84};
@@ -66,17 +68,32 @@ function soundPalette(base=mode().colors){
  const warmth=Math.min(.11,Math.max(-.09,(centroid-1600)/15500));
  return tones.map(color=>'#'+color.match(/\w\w/g).map((part,i)=>Math.min(255,Math.round(parseInt(part,16)*(1+warmth*(i-1)))).toString(16).padStart(2,'0')).join(''))
 }
-const suggested=()=>soundPalette(materials[state.mode]?.[state.material]||mode().colors);
+function suggested(look=state){
+ const base=materials[look.mode]?.[look.material]||modes[look.mode].colors;
+ return isMetal(look)?[...base]:soundPalette(base)
+}
+// Keep each editable palette with its own medium, even when crossing a metal.
+function changeMaterial(look,name){
+ if(!isMetal(look)&&look===state){
+   if(look.palette==='Custom palette')look.edits[look.material]={colors:look.colors.slice(),active:look.active};
+   else delete look.edits[look.material];
+ }
+ look.material=name;
+ const saved=!isMetal(look)&&look.edits?.[name];
+ look.palette=saved?'Custom palette':'Sound palette';
+ look.colors=saved?[...saved.colors]:suggested(look);
+ look.active=saved?saved.active:0;
+}
 function rememberLook(){
- const {surface,material,colors,fx,strength,effectStrength,picker,active,palette}=state;
- looks.set(state.mode,{surface,material,colors,fx,strength,effectStrength,picker,active,palette});
+ const {surface,stocks,edits,material,colors,fx,strength,effectStrength,picker,active,palette}=state;
+ looks.set(state.mode,{surface,stocks,edits,material,colors,fx,strength,effectStrength,picker,active,palette});
 }
 function setMode(m,reset=false){
  const prev=state.mode;
  if(prev!==m&&state.colors.length)rememberLook();
  state.mode=m;
  if(looks.has(m)&&!reset)Object.assign(state,looks.get(m));
- else Object.assign(state,{surface:0,material:Object.keys(mode().materials)[0],fx:new Set(m==='NYX'?['Particles']:[]),strength:75,effectStrength:85,active:0,palette:'Sound palette'});
+ else Object.assign(state,{surface:0,stocks:{},edits:{},material:Object.keys(mode().materials)[0],fx:new Set(m==='NYX'?['Particles']:[]),strength:75,effectStrength:85,active:0,palette:'Sound palette'});
  if(state.palette==='Sound palette'){state.colors=suggested();state.active=Math.min(state.colors.length-1,state.active)}
  document.body.dataset.mode=document.documentElement.dataset.mode=m;
  document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.documentElement).getPropertyValue('--bar').trim();
@@ -97,35 +114,47 @@ document.querySelectorAll('[data-panel]').forEach(button=>button.onclick=()=>{
  update();
 });
 
+// A stock name should not advertise the original white or black tint
+// after another paper color has been chosen.
+function paperName(look,i){
+ const base=modes[look.mode].surface[i];
+ return look.stocks?.[i]?base.replace(/^(Black|White|Dark) /, '').replace(/ (white|black) /,' ').replace(/^./,c=>c.toUpperCase()):base;
+}
 const tabs=['Surface','Material','Palette','Effects'];
 function inspector(){
  const p=$('pane'),tab=state.tab;
  p.replaceChildren();$('palettePreview').replaceChildren();
  $('tabs').innerHTML=tabs.map(t=>'<button role="tab" id="tab'+t+'" aria-controls="pane" aria-selected="'+(tab===t)+'" tabindex="'+(tab===t?0:-1)+'">'+t+'</button>').join('');
  p.setAttribute('aria-labelledby','tab'+tab);
- if(tab==='Palette'){palette(p);return}
+ if(tab==='Palette'){if(isMetal(state))metalPreview(p,true);else palette(p);return}
  const labels=tab==='Material'?Object.keys(mode().materials):tab==='Surface'?mode().surface:mode().effects;
  const grid=document.createElement('div');grid.className='swatches';p.append(grid);
  labels.forEach((name,i)=>{
   const active=tab==='Material'?state.material===name:tab==='Surface'?state.surface===i:state.fx.has(name);
-  const b=document.createElement('button');b.className='sample'+(active?' selected':'');b.setAttribute('aria-pressed',active);
+  const b=document.createElement('button');
+  if(tab==='Surface')b.dataset.surface=i;
+  b.className='sample'+(active?' selected':'');b.setAttribute('aria-pressed',active);
   const check=active?'<span class="check">'+icon('check')+'</span>':'';
-  b.innerHTML='<span class="thumb"></span><span>'+name+'</span>'+check;
+  b.innerHTML='<span class="thumb"></span><span>'+(tab==='Surface'?paperName(state,i):name)+'</span>'+check;
   if(tab==='Material'){
    const at={NYX:0,GAIA:6,IRIS:12}[state.mode]+i;
    const photo=document.createElement('i');photo.className='material-atlas';
-   photo.style.backgroundPosition=(at%3)*50+'% '+Math.floor(at/3)*20+'%';
+   if(name==='Neon'){
+    photo.classList.add('sample-neon');
+   }else if(finishes[name]&&name!=='Watercolor'){
+    photo.classList.add('sample-map');
+    photo.style.backgroundImage='url("assets/media/'+finishes[name]+'.webp")';
+   }else photo.style.backgroundPosition=(at%3)*50+'% '+Math.floor(at/3)*20+'%';
    b.firstChild.append(photo);
   }else if(tab==='Effects'){
    b.firstChild.append(sampleEffect(state,name));
   }else{
-   const img=state.mode==='GAIA'?'assets/'+['paper','linen','sketch','kraft'][i]+'.webp':texture(state.mode,i).toDataURL();
+   const img=state.mode==='GAIA'&&!state.stocks[i]?'assets/'+['paper','linen','sketch','kraft'][i]+'.webp':texture(state.mode,i,stockColor(state,i)).toDataURL();
    b.firstChild.style.backgroundImage='url("'+img+'")';
   }
   b.onclick=()=>{
    if(tab==='Material'){
-    state.material=name;
-    if(state.palette==='Sound palette'){state.colors=suggested();state.active=0}
+    if(state.material!==name)changeMaterial(state,name);
    }else if(tab==='Surface')state.surface=i;
    else if(state.fx.has(name))state.fx.delete(name);else state.fx.add(name);
    inspector();draw();
@@ -133,15 +162,71 @@ function inspector(){
   };
   grid.append(b)
  });
- if(tab!=='Surface'){
+ if(tab==='Surface')surfaceEditor(p,grid);
+ else{
   const l=document.createElement('label');l.className='ins-foot';
   const fx=tab==='Effects',key=fx?'effectStrength':'strength',label=fx?'Effect strength':'Intensity';
   l.innerHTML=label+' <input aria-label="'+label+'" type="range" min="10" max="100" value="'+state[key]+'"><output>'+state[key]+'%</output>';
   l.querySelector('input').oninput=e=>{state[key]=+e.target.value;l.lastChild.textContent=state[key]+'%';draw()};
   p.append(l);trackFill(l.querySelector('input'));
  }
+ if(isMetal(state)){metalPreview($('palettePreview'));return}
  $('palettePreview').innerHTML='<div class="palette-caption">'+state.palette+'<button id="editPalette">Edit</button></div><button class="strip" aria-label="Edit palette">'+state.colors.map(c=>'<i style="background:'+c+'"></i>').join('')+'</button>';
  $('palettePreview').querySelectorAll('button').forEach(b=>b.onclick=()=>openTab('Palette'));
+}
+function metalPreview(host,full=false){
+ const name=state.material;
+ const lock=document.createElement('div');lock.className='fixed-finish';
+ lock.innerHTML='<div class="palette-caption">'+name+'<span>'+icon('lock')+'Fixed color</span></div>'+
+  '<div class="strip" aria-hidden="true">'+state.colors.map(c=>'<i style="background:'+c+'"></i>').join('')+'</div>';
+ if(full){
+  lock.innerHTML+='<p>Gold, silver and copper keep their natural tones. Choose another material to edit its palette.</p><button>Choose material</button>';
+  lock.querySelector('button').onclick=()=>openTab('Material');
+ }
+ host.append(lock);
+}
+function surfaceEditor(p,grid){
+ const section=document.createElement('div');section.className='stock';
+ section.innerHTML='<div class="palette-caption">Surface color<button>Reset</button></div><div class="paper-chips" role="group" aria-label="Surface colors"></div><label class="colorValue"><span>Custom</span><strong></strong><input type="color" aria-label="Custom surface color"></label>';
+ p.append(section);
+ const chips=section.querySelector('.paper-chips'),picker=section.querySelector('input'),label=section.querySelector('strong');
+ const current=state.surface,base=mode().background[current],thumb=grid.children[current].firstChild;
+ const natural=state.mode==='GAIA'?'url("assets/'+['paper','linen','sketch','kraft'][current]+'.webp")':'';
+ function refresh(){
+  thumb.nextElementSibling.textContent=paperName(state,current);
+  picker.value=stockColor(state);label.textContent=picker.value.toUpperCase();
+  for(const chip of chips.children)chip.setAttribute('aria-pressed',String(chip.value===picker.value));
+ }
+ let redraw=0;
+ function set(color,immediate=true){
+  if(current!==state.surface||!section.isConnected)return;
+  state.stocks={...state.stocks};
+  if(color===base)delete state.stocks[current];else state.stocks[current]=color;
+  refresh();
+  cancelAnimationFrame(redraw);
+  const paintStock=()=>{
+    if(!section.isConnected)return;
+    const url=texture(state.mode,current,color).toDataURL();
+    thumb.style.backgroundImage=color===base&&natural?natural:'url("'+url+'")';
+    draw();
+  };
+  if(immediate)paintStock();else redraw=requestAnimationFrame(paintStock);
+ }
+ const range=state.mode==='NYX'?
+  [['Charcoal','#35353c'],['Midnight','#101932'],['Forest','#102624'],['Plum','#301528'],['White','#ffffff'],['Black','#000000']]:
+  [['White','#ffffff'],['Ivory','#fff5da'],['Blush','#f3d9d4'],['Sage','#d1e4d8'],['Mist','#d3e2f7'],['Black','#000000']];
+ for(const [name,color] of [['Original',base],...range]){
+  const chip=document.createElement('button');
+  chip.title=name+' · '+color.toUpperCase();chip.setAttribute('aria-label',name+' surface');
+  chip.style.background=color;chip.value=color;chip.onclick=()=>set(color);
+  chip.innerHTML=icon('check');
+  chip.style.color='#'+(parseInt(color.slice(1,3),16)*.3+parseInt(color.slice(3,5),16)*.59+parseInt(color.slice(5),16)*.11>150?'191919':'ffffff');
+  chips.append(chip);
+ }
+ picker.oninput=()=>set(picker.value,false);
+ picker.onchange=()=>set(picker.value);
+ section.querySelector('button').onclick=()=>set(base);
+ refresh();
 }
 function openTab(tab){
  if(tab===state.tab)return;
@@ -173,7 +258,7 @@ function wheelSurface(){
  ctx.putImageData(img,0,0);
  return wheelImage='url('+c.toDataURL()+')';
 }
-function choose(color){state.colors[state.active]=color;state.palette='Custom palette';inspector();draw()}
+function choose(color){if(isMetal(state))return;state.colors[state.active]=color;state.palette='Custom palette';inspector();draw()}
 function palette(p){
  function row(cls){const el=document.createElement('div');el.className=cls;p.append(el);return el}
  function btn(parent,label,fn,active=false){const b=document.createElement('button');b.textContent=label;b.className=active?'selected':'';if(parent.classList.contains('choices')&&label!=='− Color'&&label!=='+ Color')b.setAttribute('aria-pressed',String(active));b.onclick=fn;parent.append(b);return b}
@@ -183,6 +268,12 @@ function palette(p){
  const switcher=row('choices');for(const n of ['Wheel','Grid'])btn(switcher,n,()=>{state.picker=n;inspector()},state.picker===n);
  if(state.picker==='Wheel'){const w=btn(p,'',e=>{if(!e.detail){native.click();return}const box=w.getBoundingClientRect(),x=e.clientX-box.left-box.width/2,y=e.clientY-box.top-box.height/2;choose(hsl((360-Math.atan2(y,x)*180/Math.PI+360)%360,90,100-50*Math.min(1,Math.hypot(x,y)/(box.width/2))))});w.className='wheel';w.style.backgroundImage=wheelSurface();w.style.display='block';w.setAttribute('aria-label','Choose hue on color wheel');const native=document.createElement('input');native.type='color';native.value=state.colors[state.active];native.hidden=true;native.oninput=e=>choose(e.target.value);p.append(native)}
  else{const grid=row('grid');for(let i=0;i<40;i++){const color=hsl(i%8*45,70,82-Math.floor(i/8)*13),b=btn(grid,'',()=>choose(color));b.style.background=color;b.setAttribute('aria-label','Choose '+color)}}
+ const neutrals=row('grid neutrals');
+ for(const [i,name] of ['Black','Charcoal','Slate','Graphite','Gray','Silver gray','Porcelain','White'].entries()){
+  const color=['#000000','#212121','#444444','#666666','#888888','#aaaaaa','#dddddd','#ffffff'][i];
+  const b=btn(neutrals,'',()=>choose(color));b.title=name+' · '+color.toUpperCase();
+  b.style.background=color;b.setAttribute('aria-label',name+' '+color.toUpperCase());
+ }
  const editor=row('colorValue');
  editor.innerHTML='<span>Selected color</span><strong>'+state.colors[state.active].toUpperCase()+'</strong><input type="color" aria-label="Pick exact color" value="'+state.colors[state.active]+'">';
  const colorInput=editor.querySelector('input');
@@ -207,11 +298,6 @@ function views(){
  $('export').title='Save a 4096 × 4096 PNG';
  $('canvasView').textContent=liveNow?'Live video':'Whole clip';
  $('viewHint').textContent=liveNow?'Follow the current note as it plays.':data?.tone?'See the settled pattern for this tone.':'The song unfolds from center to edge.';
-}
-function paint(canvas,data,state,time,whole){
- const render={studio:renderStudio,plate:renderPlate,relief:renderRelief}[state.engine];
- const geometry=render(canvas,data,state,time,whole);
- decorate(canvas,state,geometry,whole?0:time);
 }
 function selectEngine(engine){
  if(state.engine===engine)return;
@@ -289,7 +375,7 @@ function draw(){
  if(!data)return;
  const c=$('art'),side=Math.round(Math.min(c.clientWidth,c.clientHeight));
  if(!side)return;
- const budget=live()&&!audio.paused?(state.engine==='plate'?830:state.mode==='NYX'?720:600):1920;
+ const budget=live()&&!audio.paused?(state.engine==='plate'?830:isMetal(state)?720:state.engine==='relief'?600:state.material==='Neon'?630:520):1920;
  const w=Math.min(budget,Math.round(side*Math.max(1.5,Math.min(2,devicePixelRatio))));
  if(c.width!==w||c.height!==w)c.width=c.height=w;
  frameTime=live()?audio.currentTime:data.duration;
@@ -298,9 +384,9 @@ function draw(){
  paint(c,display,state,frameTime,whole);
  if(outOfView)refreshMini();
  const hz=shownFrequency(display,frameTime,whole);
- c.parentElement.style.background=mode().background[state.surface];
+ c.parentElement.style.background=stockColor(state);
  const composite=whole&&display.mix;
- const caption=[hz,composite?.modeCount,display.duration,state.mode,state.material,state.surface,state.engine].join('/');
+ const caption=[hz,composite?.modeCount,display.duration,state.mode,state.material,state.surface,stockColor(state),state.engine].join('/');
  if(caption===previousCaption)return;
  previousCaption=caption;
  if(composite){
@@ -310,7 +396,7 @@ function draw(){
   const facts=frequencyFacts(hz);
   $('resonance').innerHTML=Number(hz.toFixed(2))+' Hz<small><span>'+facts.note+'</span><span>Mode '+facts.chladniMode+'</span></small>';
  }else $('resonance').textContent='No active mode';
- $('materialline').textContent=state.material+' on '+mode().surface[state.surface].toLowerCase();
+ $('materialline').textContent=state.material+' on '+paperName(state,state.surface).toLowerCase();
  c.setAttribute('aria-label',mode().title+', '+$('materialline').textContent+', '+(composite?$('resonance').innerText:describe(hz))+(state.engine==='relief'?'. Drag or use arrow keys to rotate.':''));
 }
 function graph(id,values,waveform){
@@ -395,27 +481,48 @@ $('mute').onclick=()=>{
 };
 $('volume').oninput=e=>{audio.muted=false;audio.volume=+e.target.value;volumeUI()};
 $('analysis').ontoggle=update;
+async function printPng(clip,look,time,whole,size){
+ if(typeof OffscreenCanvas!=='undefined'&&typeof OffscreenCanvas.prototype.convertToBlob==='function'){
+  let worker;
+  try{
+   worker=new Worker(new URL('./print-worker.js',import.meta.url),{type:'module'});
+   const message=await new Promise((resolve,reject)=>{
+    worker.onmessage=e=>resolve(e.data);
+    worker.onerror=worker.onmessageerror=reject;
+    const job=look.engine==='plate'?clip:{...clip,snapshots:null,settled:null,wave:null};
+    worker.postMessage({clip:job,look,time,whole,size,map:medium(look.material)});
+   });
+   if(message.blob)return message.blob;
+  }catch{/* Fall back to an HTML canvas on browsers without 2D worker support. */}
+  finally{worker?.terminate()}
+ }
+ const can=document.createElement('canvas');
+ try{
+  can.width=can.height=size;
+  paint(can,clip,look,time,whole);
+  return await new Promise((resolve,reject)=>can.toBlob(v=>v?resolve(v):reject(),'image/png'));
+ }finally{can.width=can.height=1}
+}
 $('export').onclick=async()=>{
  if(!data||loading||exporting)return;
- const clip=data,snapshot={...state,colors:[...state.colors],fx:new Set(state.fx)};
+ const clip=data,snapshot={...state,stocks:{...state.stocks},colors:[...state.colors],fx:new Set(state.fx)};
  const frame=live(),time=frame?frameTime:clip.duration;
+ if(frame)stage.dispatchEvent(new CustomEvent('studio-capture',{detail:{time,mode:state.mode}}));
  const b=$('export');b.disabled=exporting=true;notice('Rendering PNG…',0);
  const name=state.mode+'-'+({studio:'Studio',plate:'Plate',relief:'Relief'}[state.engine])+(clip.tone?'-'+clip.tone+'Hz':'');
  let done=false;
  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
  for(const size of [4096,2048,1024]){
-  const can=document.createElement('canvas');
   try{
-   can.width=can.height=size;
-   paint(can,clip,snapshot,time,!frame);
-   const blob=await new Promise((yes,no)=>can.toBlob(v=>v?yes(v):no(),'image/png'));
+   const blob=await printPng(clip,snapshot,time,!frame,size);
    const header=new DataView(await blob.slice(0,24).arrayBuffer());
    if(header.getUint32(0)!==0x89504e47||header.getUint32(16)!==size||header.getUint32(20)!==size)throw Error('Invalid PNG');
    const a=document.createElement('a');
    a.download='CYMATICS-'+name+'-'+(frame?'frame-'+time.toFixed(2):'whole-clip')+'.png';
    a.href=URL.createObjectURL(blob);a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+   if(frame)stage.dispatchEvent(new CustomEvent('studio-printed',{detail:{blob}}));
    notice('PNG ready, '+size+' × '+size);done=true;break
-  }catch{continue}finally{can.width=can.height=1}
+  }catch{continue}
  }
  if(!done)notice('Export unavailable on this device.');
  exporting=false;b.disabled=loading
@@ -606,3 +713,25 @@ if(requested&&/^\d+$/.test(requested)&&inRange(Number(requested))){
  sourcePanel(true);
  chooseTone(Number(requested));
 }else await loadSample(true);
+mediaReady.then(()=>{if(data&&finishes[state.material]){draw();if(state.tab==='Effects')inspector()}});
+
+// Read-only adapter for the optional interface layer. All drawing targets
+// belong to the preview, never the active studio canvas or its export.
+export function previewLook(target,kind,name){
+ if(!data||loading||exporting)return;
+ let theme=state.mode,look={...state};
+ if(kind==='mode'&&name!==theme){
+   theme=name;
+   const defaults={stocks:{},edits:{},material:Object.keys(modes[theme].materials)[0],surface:0,
+    fx:new Set(theme==='NYX'?['Particles']:[]),strength:75,effectStrength:85,palette:'Sound palette'};
+   Object.assign(look,looks.get(theme)||defaults,{mode:theme});
+ }
+ look.fx=new Set(look.fx);
+ if(kind==='Material')changeMaterial(look,name);
+ if(kind==='Surface')look.surface=Number(name);
+ if(kind==='Effects'&&!look.fx.has(name))look.fx.add(name);
+ look.colors=look.palette==='Sound palette'?suggested(look):[...look.colors];
+ paint(target,data,look,frameTime,!live());
+ return look.colors;
+}
+export function previewWave(){return data?.wave.slice()||[]}
